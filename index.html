@@ -44,7 +44,7 @@
   var cached = get(KEY);
   var latest = fresh();
   latest.then(function (h) { try { localStorage.setItem(KEY, h); } catch (e) {} }).catch(function () {});
-  if (cached) return show(cached);
+  if (cached) return document.addEventListener('DOMContentLoaded', function () { show(cached); });  // wait until this page has finished loading
   (function load(p, tries) {
     p.then(show).catch(function () {
       if (tries < 2) return setTimeout(function () { load(fresh(), tries + 1); }, 1500);
