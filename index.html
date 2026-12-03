@@ -8,6 +8,7 @@
 <meta property="og:title" content="CLUB ALT · The Summer Edition">
 <meta property="og:description" content="5 weeks. 3 habits. Weekly prizes. Free for ALT Cranbourne members.">
 <meta name="theme-color" content="#070b1a">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
   body{margin:0;min-height:100vh;background:#070b1a radial-gradient(900px 520px at 50% -8%,#13235a 0%,#070b1a 62%) fixed;color:#eef2ff;
     font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
@@ -23,16 +24,34 @@
 <body>
 <div class="ld"><b>CLUB ALT</b><span>THE SUMMER EDITION</span><p><i class="dot"></i><i class="dot"></i><i class="dot"></i></p></div>
 <script>
-/* Loads the CLUB ALT app from Air Locker's Google Apps Script, so every update there shows here straight away. */
-(function load(tries){
-  fetch('https://script.google.com/macros/s/AKfycbxmY-PsjPqWtAwKcuoOGS6AFxOq92O3JVeHGv5xeDDoXHRL7vu60mWlaQq8CCDcsXeqCw/exec?raw=1')
-    .then(function(r){ if (!r.ok) throw 0; return r.text(); })
-    .then(function(html){ document.open(); document.write(html); document.close(); })
-    .catch(function(){
-      if (tries < 2) return setTimeout(function(){ load(tries + 1); }, 1500);
+/* Loads the CLUB ALT app from Air Locker's Google Apps Script.
+   Speed: the app is saved on the phone after the first visit (and refreshed in the background),
+   and the member's info is fetched at the same time as the app. */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbxmY-PsjPqWtAwKcuoOGS6AFxOq92O3JVeHGv5xeDDoXHRL7vu60mWlaQq8CCDcsXeqCw/exec';
+  var KEY = 'clubalt_html';
+  var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var token = get('ss_token');
+  if (!/page=coach/.test(location.search)) {
+    var body = token ? { fn: 'getMe', args: [token] } : { fn: 'getConfig', args: [] };
+    window.__PRE = { kind: token ? 'me' : 'cfg', p: fetch(API, { method: 'POST', body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }, function () { return Promise.reject('Connection problem. Please check your internet and try again.'); })
+      .then(function (r) { return r && r.ok ? r.res : Promise.reject(String((r && r.err) || 'Something went wrong. Please try again.')); }) };
+    window.__PRE.p.catch(function () {});
+  }
+  var show = function (html) { document.open(); document.write(html); document.close(); };
+  var fresh = function () { return fetch(API + '?raw=1').then(function (r) { if (!r.ok) throw 0; return r.text(); }); };
+  var cached = get(KEY);
+  var latest = fresh();
+  latest.then(function (h) { try { localStorage.setItem(KEY, h); } catch (e) {} }).catch(function () {});
+  if (cached) return show(cached);
+  (function load(p, tries) {
+    p.then(show).catch(function () {
+      if (tries < 2) return setTimeout(function () { load(fresh(), tries + 1); }, 1500);
       document.querySelector('.ld p').textContent = 'Having trouble loading. Please check your internet and refresh the page.';
     });
-})(0);
+  })(latest, 0);
+})();
 </script>
 </body>
 </html>
